@@ -12,11 +12,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q
-      # Demo: the secure sample must pass. Point this at your own Terraform folder.
+      # The gate. Point this at your own Terraform folder; any error-level finding fails the build.
       - run: python tf_guardrail.py examples/secure --sarif secure.sarif
-      # Demo: the insecure sample must fail the gate (proves it blocks bad code).
-      - run: "! python tf_guardrail.py examples/insecure --sarif insecure.sarif"
       - uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with: { sarif_file: insecure.sarif, category: tf-guardrail-demo }
+        if: always() && hashFiles('secure.sarif') != ''
+        with: { sarif_file: secure.sarif, category: tf-guardrail }
+      # Proof the gate works: the insecure sample must fail it.
+      - run: "! python tf_guardrail.py examples/insecure"
+      - run: python -m pytest -q

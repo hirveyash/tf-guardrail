@@ -5,6 +5,7 @@ Usage: python tf_guardrail.py PATH [--sarif out.sarif] [--fail-on error|warning|
 
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -232,6 +233,9 @@ def main(argv=None):
     for f in findings:
         print(f"{f.file}:{f.line}  {f.severity.upper():7} {f.rule}  {f.title}  [{f.resource}] NIST {f.nist}")
     print(f"{len(findings)} finding(s)")
+    if os.environ.get("GITHUB_ACTIONS"):  # inline annotations on the pull request
+        for f in findings:
+            print(f"::{f.severity} file={Path(f.file).as_posix()},line={f.line},title={f.rule}::{f.title} ({f.resource})")
     if args.sarif:
         Path(args.sarif).write_text(json.dumps(to_sarif(findings), indent=2), encoding="utf-8")
     bad = {"error": {"error"}, "warning": {"error", "warning"}, "none": set()}[args.fail_on]
