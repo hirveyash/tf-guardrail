@@ -6,13 +6,14 @@ deployed, writes SARIF for GitHub code scanning, and exits non-zero so a pull re
 It pairs with [Cloud Sentinel](https://github.com/hirveyash/cloud-sentinel-soc): Cloud Sentinel detects and responds
 to problems in running clouds, tf-guardrail stops risky infrastructure before it ships.
 
-```text
-$ python tf_guardrail.py examples/insecure
-examples\insecure\main.tf:12  ERROR   TFG-SG-001  Security group opens SSH (22) to the internet  [aws_security_group.web] NIST SC-7, AC-4
-examples\insecure\main.tf:39  ERROR   TFG-RDS-003  RDS password is hardcoded in code  [aws_db_instance.main] NIST IA-5
-...
-15 finding(s)        (exit code 1)
-```
+![tf-guardrail scanning the insecure sample: 15 findings, exit code 1](docs/scan-output.png)
+
+## In a pull request
+
+A pull request that opens SSH to the internet fails the build, and the finding is annotated with its rule ID and line.
+The screenshot is the real run of [demo PR #1](https://github.com/hirveyash/tf-guardrail/pull/1).
+
+![GitHub Actions run failing with a TFG-SG-001 annotation on examples/secure/main.tf line 31](docs/blocked-pr.png)
 
 ## Use
 
@@ -22,8 +23,9 @@ python tf_guardrail.py PATH [--sarif out.sarif] [--fail-on error|warning|none]
 python -m pytest
 ```
 
-`--fail-on` defaults to `error`. The workflow in `.github/workflows/guardrail.yml` runs the tests, requires
-`examples/secure` to pass, requires `examples/insecure` to fail, and uploads the SARIF report to the Security tab.
+`--fail-on` defaults to `error`. The workflow in `.github/workflows/guardrail.yml` requires `examples/secure` to pass,
+uploads its SARIF report to the Security tab, requires `examples/insecure` to fail, then runs the tests. Inside GitHub
+Actions the scanner also prints inline annotations.
 
 ## Rules (15)
 
